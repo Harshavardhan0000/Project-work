@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#19152d" />
+    <meta name="description" content="Fly through Idea City, collect bright ideas and dodge the bugs in a tiny pixel arcade." />
+    <title>SHIP IT! — Idea City Arcade</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <style>
+      :root { color-scheme: dark; --night:#19152d; --panel:#252142; --ink:#fff4d5; --muted:#b1aacd; --gold:#ffd468; --mint:#8af0d4; --pink:#ff77ad; --line:#4b436f; --pixel:'Press Start 2P',monospace; --mono:'DM Mono',monospace; }
+      * { box-sizing:border-box; }
+      body { margin:0; min-height:100vh; color:var(--ink); background:radial-gradient(ellipse at 50% -12%,#49336e 0,#24203f 43%,var(--night) 78%); font-family:var(--mono); }
+      button { font:inherit; }
+      .shell { width:min(1180px,calc(100% - 36px)); height:100svh; min-height:560px; margin:auto; display:flex; flex-direction:column; padding-bottom:8px; }
+      main { display:flex; flex:1; min-height:0; flex-direction:column; }
+      .topbar { height:56px; flex:none; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #ffffff19; }
+      .brand { display:flex; align-items:center; gap:11px; font:10px var(--pixel); color:var(--gold); letter-spacing:.04em; text-shadow:2px 2px #100e20; }
+      .brand-icon { width:26px; height:26px; position:relative; display:inline-block; background:#eee8ff; clip-path:polygon(50% 0,100% 75%,50% 100%,0 75%); }
+      .brand-icon::after { content:""; position:absolute; left:9px; top:8px; width:8px; height:9px; background:#ff7c9b; }
+      .top-right { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:12px; }
+      .best-chip { padding:9px 11px; border:1px solid #ffffff22; background:#ffffff0b; border-radius:8px; color:var(--gold); white-space:nowrap; }
+      .best-chip strong { color:var(--ink); font-weight:500; margin-left:5px; }
+      .hero { flex:none; display:flex; align-items:flex-end; justify-content:space-between; gap:20px; padding:16px 2px 14px; }
+      .eyebrow { color:var(--mint); font:8px var(--pixel); letter-spacing:.09em; text-transform:uppercase; }
+      h1 { margin:13px 0 9px; color:var(--gold); font:clamp(24px,4vw,39px)/1.3 var(--pixel); letter-spacing:-.05em; text-shadow:3px 4px #141126,0 0 22px #ffd46836; }
+      .intro { max-width:565px; margin:0; color:#d0c8e5; font-size:14px; line-height:1.7; }
+      .hero-note { display:flex; flex-direction:column; gap:8px; padding:13px 15px; border-left:2px solid var(--pink); background:#ffffff08; color:var(--muted); font-size:11px; white-space:nowrap; }
+      .hero-note strong { color:var(--pink); font:8px var(--pixel); }
+      .game-card { flex:1; min-height:0; display:flex; flex-direction:column; border:1px solid #ffffff26; border-radius:15px; padding:10px; background:linear-gradient(145deg,#ffffff0d,#ffffff04); box-shadow:0 22px 70px #09081772; }
+      .stage { flex:1; min-height:260px; position:relative; overflow:hidden; border:1px solid #ffffff2b; border-radius:10px; background:#3b3678; isolation:isolate; }
+      canvas { width:100%; height:100%; display:block; image-rendering:pixelated; touch-action:none; outline:none; }
+      canvas:focus-visible { box-shadow:inset 0 0 0 3px var(--mint); }
+      .hud { position:absolute; z-index:2; inset:13px 14px auto; display:flex; align-items:flex-start; justify-content:space-between; pointer-events:none; }
+      .hud-cluster { display:flex; gap:8px; }
+      .hud-box { min-width:92px; padding:9px 11px; border:1px solid #ffffff40; border-radius:7px; background:#17142ddc; box-shadow:0 4px 0 #11102688; }
+      .hud-label { display:block; margin-bottom:6px; color:#a9a0c6; font:7px var(--pixel); letter-spacing:.06em; }
+      .hud-value { color:var(--ink); font:12px var(--pixel); }
+      .hud-value.gold { color:var(--gold); }
+      #lives { color:#ff8cb4; font:13px var(--mono); letter-spacing:2px; }
+      .game-tools { display:flex; gap:7px; pointer-events:auto; }
+      .tool-btn { width:39px; height:39px; display:grid; place-items:center; border:1px solid #ffffff44; border-radius:7px; color:var(--ink); background:#17142ddc; cursor:pointer; font-size:17px; transition:transform .15s,border-color .15s,background .15s; }
+      .tool-btn:hover { transform:translateY(-2px); border-color:var(--gold); background:#30294b; }
+      .tool-btn:focus-visible,.action:focus-visible,.link:focus-visible { outline:3px solid var(--mint); outline-offset:3px; }
+      .tool-btn:disabled { opacity:.45; cursor:not-allowed; transform:none; }
+      .panel { position:absolute; z-index:3; inset:0; display:grid; place-items:center; padding:22px; background:#17142d7c; backdrop-filter:blur(3px); }
+      .panel[hidden] { display:none; }
+      .panel-box { width:min(480px,100%); padding:26px clamp(18px,4vw,38px) 25px; border:2px solid #fff5d8; border-radius:11px; text-align:center; color:var(--ink); background:linear-gradient(155deg,#332b55f7,#211e3af7); box-shadow:8px 8px 0 #151229,0 0 38px #ffd4681c; }
+      .sticker { display:inline-block; margin-bottom:18px; padding:7px 8px; border:1px solid #ffffff30; color:var(--mint); font:7px var(--pixel); letter-spacing:.07em; }
+      .panel h2 { margin:0 0 13px; color:var(--gold); font:clamp(17px,3vw,23px)/1.5 var(--pixel); }
+      .panel p { margin:0 auto 14px; color:#d1cbe4; font-size:13px; line-height:1.6; }
+      .controls { color:#9f97bb!important; font:8px/1.9 var(--pixel)!important; }
+      .actions { display:flex; justify-content:center; flex-wrap:wrap; gap:9px; margin-top:19px; }
+      .action { min-height:44px; padding:0 15px; border:1px solid #ffd468; border-radius:6px; color:#221d34; background:var(--gold); cursor:pointer; font:8px var(--pixel); box-shadow:0 4px 0 #9b7442; transition:transform .15s,filter .15s; }
+      .action:hover { transform:translateY(-2px); filter:brightness(1.08); }
+      .action.secondary { border-color:#a69bc6; color:var(--ink); background:#393351; box-shadow:0 4px 0 #1b1830; }
+      .result-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:17px 0 14px; }
+      .result-tile { padding:11px 7px; border:1px solid #ffffff20; border-radius:6px; background:#ffffff0a; }
+      .result-tile span { display:block; margin-bottom:7px; color:#a9a0c6; font:6px var(--pixel); }
+      .result-tile strong { color:var(--gold); font:12px var(--pixel); }
+      .report { min-height:17px; color:var(--mint)!important; font-size:11px!important; }
+      .game-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 4px 2px; color:#aaa2c3; font-size:11px; }
+      .game-footer strong { color:var(--mint); font-weight:500; }
+      .howto { display:flex; gap:8px; flex-wrap:wrap; }
+      .key { padding:5px 7px; border:1px solid #ffffff28; border-bottom-width:3px; border-radius:4px; color:#eee8ff; background:#ffffff08; font-size:10px; }
+      .mobile-hint { display:none; color:var(--muted); font-size:11px; }
+      .page-foot { flex:none; display:flex; justify-content:space-between; gap:12px; padding:13px 4px 0; color:#827a9f; font-size:10px; }
+      .page-foot a { color:var(--mint); text-decoration:none; }
+      @media (max-width:760px) {
+        .shell { width:calc(100% - 22px); }
+        .topbar { height:54px; }
+        .brand { font-size:8px; }
+        .top-right { font-size:10px; }
+        .hero { display:block; padding:14px 1px 11px; }
+        .hero-note { display:none; }
+        .intro { font-size:13px; }
+        .game-card { padding:7px; border-radius:11px; }
+        .stage { min-height:260px; }
+        .hud { inset:9px 9px auto; }
+        .hud-box { min-width:76px; padding:8px; }
+        .hud-label { font-size:6px; }
+        .hud-value { font-size:10px; }
+        .tool-btn { width:34px; height:34px; }
+        .desktop-hint { display:none; }
+        .mobile-hint { display:inline; }
+        .game-footer { align-items:flex-start; flex-direction:column; padding:7px 3px 2px; }
+        .page-foot { font-size:9px; }
+      }
+      @media (max-width:420px) { .best-chip { padding:7px 8px; } .stage { min-height:390px; } .panel-box { padding:20px 15px; } }
+      @media (max-height:700px) {
+        .topbar { height:48px; }
+        .hero { padding-top:9px; padding-bottom:8px; }
+        h1 { font-size:clamp(22px,3.2vw,32px); line-height:1.15; margin:8px 0 5px; }
+        .intro { font-size:12px; line-height:1.45; }
+        .game-card { padding:7px; }
+        .stage { min-height:220px; }
+        .panel { padding:10px; }
+        .panel-box { padding:14px 22px; }
+        .sticker { margin-bottom:9px; }
+        .panel h2 { margin-bottom:7px; }
+        .panel p { margin-bottom:7px; font-size:12px; line-height:1.45; }
+        .controls { line-height:1.6!important; }
+        .actions { margin-top:10px; }
+        .report { min-height:0; margin:0 auto 3px!important; }
+        .page-foot { display:none; }
+      }
+      @media (max-height:520px) {
+        .shell { height:auto; min-height:100svh; }
+        .stage { min-height:190px; }
+        .panel-box { max-height:100%; overflow-y:auto; }
+      }
+      @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition-duration:.01ms!important; } }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <div class="brand"><span class="brand-icon" aria-hidden="true"></span><span>IDEA CITY / ARCADE</span></div>
+        <div class="top-right"><span class="best-chip">BEST <strong id="bestTop">0000</strong></span></div>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div><div class="eyebrow">A tiny founder flight simulator</div><h1>SHIP IT!</h1><p class="intro">Fly through Idea City. Scoop up bright ideas, dodge the bugs, and keep your little startup in the air.</p></div>
+          <div class="hero-note"><strong>MISSION #01</strong><span>MAKE IDEAS. AVOID BUGS.</span></div>
+        </section>
+
+        <section class="game-card" aria-label="SHIP IT arcade game">
+          <div class="stage" id="stage">
+            <canvas id="gameCanvas" tabindex="0" aria-label="Game field. Use arrow keys or WASD to fly. Collect gold ideas and avoid pink bugs."></canvas>
+            <div class="hud" aria-live="polite">
+              <div class="hud-cluster">
+                <div class="hud-box"><span class="hud-label">SCORE</span><strong class="hud-value gold" id="score">0000</strong></div>
+                <div class="hud-box"><span class="hud-label">BEST</span><strong class="hud-value" id="bestHud">0000</strong></div>
+                <div class="hud-box"><span class="hud-label">LIVES</span><strong id="lives" aria-label="3 lives remaining">♥ ♥ ♥</strong></div>
+              </div>
+              <div class="game-tools">
+                <button type="button" class="tool-btn" id="pauseButton" aria-label="Pause game" title="Pause (P)" disabled>Ⅱ</button>
+                <button type="button" class="tool-btn" id="quitButton" aria-label="Exit game" title="Exit game" disabled>×</button>
+              </div>
+            </div>
+
+            <div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+              <div class="panel-box">
+                <div class="sticker">AEB.BUILD / ARCADE #01</div>
+                <h2 id="panelTitle">SHIP IT!</h2>
+                <p id="panelMessage">Collect brilliant ideas. Dodge the bugs. See how far you can ship.</p>
+                <p class="controls" id="panelControls">ARROWS / WASD TO FLY · P TO PAUSE<br />TOUCH &amp; DRAG ON MOBILE</p>
+                <div class="result-grid" id="resultGrid" hidden>
+                  <div class="result-tile"><span>RUN SCORE</span><strong id="finalScore">0000</strong></div>
+                  <div class="result-tile"><span>IDEAS</span><strong id="finalIdeas">0</strong></div>
+                  <div class="result-tile"><span>RUN TIME</span><strong id="finalTime">0s</strong></div>
+                </div>
+                <p class="report" id="reportMessage" role="status"></p>
+                <div class="actions">
+                  <button type="button" class="action" id="primaryButton">LET’S SHIP →</button>
+                  <button type="button" class="action secondary" id="backButton" hidden>BACK TO START</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="game-footer"><div class="howto"><span class="desktop-hint">FLY WITH</span><span class="key desktop-hint">↑ ↓ ← →</span><span class="key desktop-hint">W A S D</span><span class="mobile-hint">TOUCH &amp; DRAG TO FLY</span></div><div>IDEAS <strong>+100</strong> &nbsp;·&nbsp; DODGE A BUG <strong>+25</strong></div></div>
+        </section>
+      </main>
+
+      <footer class="page-foot"><span>IDEA CITY / SHIP IT! ARCADE</span><a href="/api/score">SCORE API ↗</a></footer>
+    </div>
+
+    <script>
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const stage = document.getElementById("stage");
+      const panel = document.getElementById("panel");
+      const primaryButton = document.getElementById("primaryButton");
+      const pauseButton = document.getElementById("pauseButton");
+      const quitButton = document.getElementById("quitButton");
+      const keys = new Set();
+      const objects = [];
+      const particles = [];
+      let width = 0, height = 0, pixelRatio = 1, gameState = "ready";
+      let player, score = 0, ideas = 0, bugsDodged = 0, lives = 3, elapsed = 0;
+      let world = 0, ideaClock = .65, bugClock = 1.2, invulnerable = 0, lastFrame = 0, frameId = 0;
+      let pointerDown = false, pointer = { x:0, y:0 }, best = 0;
+      try { best = Number(localStorage.getItem("ship-it-best") || 0) || 0; } catch (_) {}
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        width = rect.width; height = rect.height;
+        canvas.width = Math.max(1, Math.round(width * pixelRatio));
+        canvas.height = Math.max(1, Math.round(height * pixelRatio));
+        ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        if (player) { player.x = clamp(player.x, 30, width - 30); player.y = clamp(player.y, 82, height - 38); }
+        draw(performance.now() / 1000);
+      }
+      function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
+      function rand(min, max) { return min + Math.random() * (max - min); }
+      function pixel(x, y, w, h, color) { ctx.fillStyle = color; ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h)); }
+      function scoreText(n) { return String(n).padStart(4, "0"); }
+      function updateHud() {
+        document.getElementById("score").textContent = scoreText(score);
+        document.getElementById("bestHud").textContent = scoreText(Math.max(best, score));
+        document.getElementById("bestTop").textContent = scoreText(Math.max(best, score));
+        document.getElementById("lives").textContent = "♥ ".repeat(lives).trim() + (lives < 3 ? "  ♡ ".repeat(3 - lives) : "");
+        document.getElementById("lives").setAttribute("aria-label", `${lives} lives remaining`);
+      }
+      function setPanel(mode) {
+        panel.hidden = false;
+        document.getElementById("resultGrid").hidden = mode !== "over";
+        document.getElementById("reportMessage").textContent = "";
+        document.getElementById("backButton").hidden = mode === "ready";
+        if (mode === "ready") {
+          document.getElementById("panelTitle").textContent = "SHIP IT!";
+          document.getElementById("panelMessage").textContent = "Collect brilliant ideas. Dodge the bugs. See how far you can ship.";
+          document.getElementById("panelControls").innerHTML = "ARROWS / WASD TO FLY · P TO PAUSE<br />TOUCH &amp; DRAG ON MOBILE";
+          primaryButton.textContent = "LET’S SHIP →";
+        } else if (mode === "paused") {
+          document.getElementById("panelTitle").textContent = "PAUSED";
+          document.getElementById("panelMessage").textContent = "Take a breather. Your ideas will still be here.";
+          document.getElementById("panelControls").textContent = "PRESS P OR CONTINUE TO RESUME";
+          primaryButton.textContent = "CONTINUE ▶";
+        } else if (mode === "over") {
+          document.getElementById("panelTitle").textContent = "RUN COMPLETE";
+          document.getElementById("panelMessage").textContent = "Bugs are temporary. Shipping is forever.";
+          document.getElementById("panelControls").textContent = "YOUR SCORE IS READY";
+          primaryButton.textContent = "FLY AGAIN ↻";
+          document.getElementById("finalScore").textContent = scoreText(score);
+          document.getElementById("finalIdeas").textContent = String(ideas);
+          document.getElementById("finalTime").textContent = `${Math.round(elapsed)}s`;
+        }
+      }
+      function resetRun() {
+        player = { x:Math.max(72, width * .19), y:height * .5, r:17 };
+        score = 0; ideas = 0; bugsDodged = 0; lives = 3; elapsed = 0; world = 0;
+        ideaClock = .65; bugClock = 1.2; invulnerable = 0; objects.length = 0; particles.length = 0;
+        updateHud();
+      }
+      function startRun() {
+        if (gameState === "ready" || gameState === "over") resetRun();
+        if (gameState === "paused") { gameState = "playing"; panel.hidden = true; pauseButton.textContent = "Ⅱ"; return; }
+        gameState = "playing"; panel.hidden = true; pauseButton.disabled = false; quitButton.disabled = false;
+        pauseButton.textContent = "Ⅱ"; canvas.focus(); lastFrame = performance.now();
+        if (!frameId) frameId = requestAnimationFrame(loop);
+      }
+      function pauseRun() {
+        if (gameState === "playing") { gameState = "paused"; pauseButton.textContent = "▶"; setPanel("paused"); }
+        else if (gameState === "paused") startRun();
+      }
+      function quitRun() {
+        if (gameState === "playing" || gameState === "paused") {
+          gameState = "ready"; keys.clear(); pointerDown = false;
+          pauseButton.disabled = true; quitButton.disabled = true; pauseButton.textContent = "Ⅱ";
+          setPanel("ready"); draw(performance.now() / 1000);
+        }
+      }
+      function spawn(kind) {
+        objects.push({ kind, x:width + 26, y:rand(75, Math.max(100, height - 42)), r:kind === "idea" ? 13 : 18, phase:rand(0, Math.PI * 2) });
+      }
+      function burst(x, y, color) {
+        for (let i = 0; i < 9; i++) particles.push({ x, y, vx:rand(-110,110), vy:rand(-100,100), life:rand(.25,.6), color });
+      }
+      function collides(a,b) { return Math.hypot(a.x-b.x, a.y-b.y) < a.r + b.r - 4; }
+      function update(dt) {
+        elapsed += dt; world += dt * (105 + Math.min(150, elapsed * 3));
+        invulnerable = Math.max(0, invulnerable - dt);
+        const xDir = Number(keys.has("arrowright") || keys.has("d")) - Number(keys.has("arrowleft") || keys.has("a"));
+        const yDir = Number(keys.has("arrowdown") || keys.has("s")) - Number(keys.has("arrowup") || keys.has("w"));
+        const speed = 245;
+        if (xDir || yDir) { const mag = Math.hypot(xDir,yDir); player.x += xDir/mag*speed*dt; player.y += yDir/mag*speed*dt; }
+        if (pointerDown) { player.x += (pointer.x-player.x)*Math.min(1,dt*10); player.y += (pointer.y-player.y)*Math.min(1,dt*10); }
+        player.x = clamp(player.x, 28, width - 28); player.y = clamp(player.y, 74, height - 38);
+        ideaClock -= dt; bugClock -= dt;
+        if (ideaClock <= 0) { spawn("idea"); ideaClock = rand(.8,1.25); }
+        if (bugClock <= 0) { spawn("bug"); bugClock = rand(1.05,1.65) * Math.max(.6,1-elapsed/180); }
+        const objectSpeed = 180 + Math.min(190,elapsed*2.8);
+        for (let i=objects.length-1;i>=0;i--) {
+          const obj=objects[i]; obj.x -= objectSpeed*dt; obj.y += Math.sin(elapsed*3+obj.phase)*12*dt;
+          if (collides(player,obj)) {
+            if (obj.kind === "idea") { score+=100; ideas++; burst(obj.x,obj.y,"#ffe98d"); }
+            else if (invulnerable <= 0) { lives--; invulnerable=1.25; burst(obj.x,obj.y,"#ff78b2"); }
+            else { objects.splice(i,1); continue; }
+            objects.splice(i,1); updateHud();
+            if (lives <= 0) { finishRun(); return; }
+          } else if (obj.x < -32) {
+            if (obj.kind === "bug") { score+=25; bugsDodged++; updateHud(); }
+            objects.splice(i,1);
+          }
+        }
+        for (let i=particles.length-1;i>=0;i--) {
+          const p=particles[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=120*dt; p.life-=dt;
+          if (p.life<=0) particles.splice(i,1);
+        }
+      }
+      async function finishRun() {
+        gameState="over"; pauseButton.disabled=true; quitButton.disabled=true;
+        if (score > best) {
+          best = score;
+          // ponytail: the best score stays in this browser; use a database-backed leaderboard for cross-device scores.
+          try { localStorage.setItem("ship-it-best",String(best)); } catch (_) {}
+        }
+        updateHud(); setPanel("over"); draw(performance.now()/1000);
+        const report = document.getElementById("reportMessage");
+        report.textContent = "Checking your score…";
+        try {
+          const response = await fetch("/api/score", {
+            method:"POST", headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({score,ideas,bugsDodged,seconds:Math.round(elapsed)}),
+          });
+          const data=await response.json();
+          if (!response.ok) throw new Error(data.error || "Score check failed.");
+          document.getElementById("panelMessage").textContent=data.message;
+          document.getElementById("panelControls").textContent=data.badge.toUpperCase();
+          report.textContent=`SCORE API · ${data.badge}`;
+        } catch (_) {
+          report.textContent="Score API unavailable · your browser best is saved";
+        }
+      }
+      function loop(now) {
+        const dt=Math.min(.04,Math.max(0,(now-lastFrame)/1000)); lastFrame=now;
+        if (gameState === "playing") update(dt);
+        draw(now/1000);
+        frameId=gameState === "playing" || gameState === "paused" ? requestAnimationFrame(loop) : 0;
+      }
+      function drawSky(t) {
+        const sky=ctx.createLinearGradient(0,0,0,height);
+        sky.addColorStop(0,"#403679"); sky.addColorStop(.43,"#a05b9b"); sky.addColorStop(.72,"#f2a06d"); sky.addColorStop(1,"#f8d281");
+        ctx.fillStyle=sky; ctx.fillRect(0,0,width,height);
+        const sunX=width*.77, sunY=height*.25, radius=Math.min(72,height*.17);
+        for(let y=-radius;y<radius;y+=5){const span=Math.sqrt(Math.max(0,radius*radius-y*y));pixel(sunX-span,sunY+y,span*2,3,y>radius*.42?"#ffb866":"#ffe8a1");}
+        for(let i=0;i<35;i++){const x=(i*137+31)%Math.max(1,width), y=(i*61+18)%Math.max(1,height*.52);if(Math.sin(t*1.5+i)>.2)pixel(x,y,3,3,i%2?"#ffe8cf":"#b7f5ee");}
+        for(let i=0;i<8;i++){
+          const unit=68, offset=(i*unit*2-world*.14)%(width+unit*3), x=(offset+width+unit*3)%(width+unit*3)-unit*2;
+          const buildingH=60+((i*37)%75), base=height-49;
+          pixel(x,base-buildingH,unit-7,buildingH,i%2?"#62558e":"#514778");
+          pixel(x+13,base-buildingH-7,unit*.43,7,"#8a6ba7");
+          for(let row=0;row<4;row++)for(let col=0;col<3;col++)if((row+col+i)%3!==0)pixel(x+10+col*16,base-buildingH+15+row*16,6,7,(row+col)%2?"#f6c86e":"#8ce5d1");
+        }
+        pixel(0,height-48,width,48,"#26224a"); pixel(0,height-51,width,4,"#b9f4d9");
+        for(let i=0;i<Math.ceil(width/48)+2;i++){const x=i*48-(world*.7%48);pixel(x,height-37,25,4,"#403a70");pixel(x+17,height-19,8,5,"#403a70");}
+      }
+      function drawIdea(obj,t) {
+        const r=obj.r+Math.sin(t*7+obj.phase)*2;
+        pixel(obj.x-r*.55,obj.y-r*.55,r*1.1,r*1.1,"#fff3ad");
+        pixel(obj.x-r*.32,obj.y-r*.32,r*.64,r*.64,"#ffcb51");
+        pixel(obj.x-2,obj.y-r-8,4,6,"#fff5c7");pixel(obj.x-2,obj.y+r+2,4,6,"#fff5c7");
+        pixel(obj.x-r-8,obj.y-2,6,4,"#fff5c7");pixel(obj.x+r+2,obj.y-2,6,4,"#fff5c7");
+      }
+      function drawBug(obj,t) {
+        const s=obj.r/18, x=obj.x, y=obj.y;
+        pixel(x-15*s,y-14*s,30*s,28*s,"#332344");pixel(x-11*s,y-10*s,22*s,20*s,"#fa659d");
+        pixel(x-9*s,y-7*s,5*s,5*s,"#281e3d");pixel(x+4*s,y-7*s,5*s,5*s,"#281e3d");
+        pixel(x-7*s,y-6*s,2*s,2*s,"#fff4dc");pixel(x+6*s,y-6*s,2*s,2*s,"#fff4dc");
+        pixel(x-4*s,y+4*s,8*s,3*s,"#a93474");
+        pixel(x-19*s,y-7*s,6*s,6*s,"#a77af5");pixel(x+13*s,y+3*s,6*s,6*s,"#a77af5");
+        pixel(x-7*s,y-20*s,5*s,6*s,"#ffda83");pixel(x+3*s,y-20*s,5*s,6*s,"#ffda83");
+        if(Math.sin(t*8+obj.phase)>.65)pixel(x-22*s,y+9*s,5*s,4*s,"#fff0a6");
+      }
+      function drawShip(t) {
+        if(!player)return;
+        if(invulnerable>0 && Math.floor(t*12)%2===0)return;
+        const x=Math.round(player.x),y=Math.round(player.y), s=3;
+        pixel(x-23,y-3,15,8,"#ffdf74");pixel(x-19,y+5,11,5,"#ff829f");
+        pixel(x-10*s,y-4*s,18*s,8*s,"#f2eefc");pixel(x-7*s,y-7*s,9*s,3*s,"#7866cf");
+        pixel(x-6*s,y-2*s,6*s,4*s,"#78e9e2");pixel(x+3*s,y-1*s,5*s,3*s,"#7866cf");
+        pixel(x-2*s,y+4*s,8*s,2*s,"#51477c");pixel(x-7*s,y+4*s,4*s,4*s,"#ff7fa7");
+      }
+      function draw(t=performance.now()/1000) {
+        if(!width||!height)return;
+        drawSky(t);
+        for(const obj of objects){if(obj.kind==="idea")drawIdea(obj,t);else drawBug(obj,t);}
+        for(const p of particles)pixel(p.x,p.y,4,4,p.color);
+        drawShip(t);
+        if(gameState==="paused") { ctx.fillStyle="#18152a55";ctx.fillRect(0,0,width,height); }
+      }
+      function movePointer(event) {
+        const rect=canvas.getBoundingClientRect(); pointer.x=event.clientX-rect.left;pointer.y=event.clientY-rect.top;
+      }
+      primaryButton.addEventListener("click",startRun);
+      pauseButton.addEventListener("click",pauseRun);
+      quitButton.addEventListener("click",quitRun);
+      document.getElementById("backButton").addEventListener("click",()=>{gameState="ready";setPanel("ready");draw();});
+      document.addEventListener("keydown",event=>{
+        const key=event.key.toLowerCase();
+        if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(key))event.preventDefault();
+        if(key==="escape"){quitRun();return;}
+        if(key==="p"){if(gameState==="playing"||gameState==="paused")pauseRun();return;}
+        if(key==="enter"&&gameState!=="playing"){startRun();return;}
+        keys.add(key);
+      });
+      document.addEventListener("keyup",event=>keys.delete(event.key.toLowerCase()));
+      canvas.addEventListener("pointerdown",event=>{if(gameState!=="playing")return;pointerDown=true;movePointer(event);canvas.setPointerCapture(event.pointerId);});
+      canvas.addEventListener("pointermove",event=>{if(pointerDown)movePointer(event);});
+      canvas.addEventListener("pointerup",()=>{pointerDown=false;});
+      canvas.addEventListener("pointercancel",()=>{pointerDown=false;});
+      document.addEventListener("visibilitychange",()=>{if(document.hidden&&gameState==="playing")pauseRun();});
+      window.addEventListener("resize",resize);
+      updateHud(); resize(); setPanel("ready");
+    </script>
+  </body>
+</html>
